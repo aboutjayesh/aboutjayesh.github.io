@@ -3,7 +3,7 @@
 **Current research · Junior Research Fellow · IIT Bombay (2026–present)**  
 **Research guide:** Dr. Veeresh Deshpande
 
-[← Research index](../../README.md) · [Portfolio](https://portfolio-jayesh.github.io/#projects) · [Résumé](https://github.com/portfolio-jayesh/portfolio-jayesh.github.io/blob/main/assets/Jayesh_Jadhav_Resume.pdf)
+[← Research index](../../README.md) · [Portfolio](https://aboutjayesh.github.io/#projects) · [Résumé](https://github.com/aboutjayesh/aboutjayesh.github.io/blob/main/assets/Jayesh_Jadhav_Resume.pdf)
 
 ## Research question
 
@@ -24,4 +24,4 @@ Indium provides a soft, superconducting metal connection at cryogenic temperatur
 
 **Ongoing experimental process development.** This repository is an overview, **not** a released fabrication recipe or an assertion that a complete qubit–readout assembly has passed cryogenic validation.
 
-For public background and contact details, see the [research showcase](https://portfolio-jayesh.github.io/research/).
+For public background and contact details, see the [research showcase](https://aboutjayesh.github.io/research/).

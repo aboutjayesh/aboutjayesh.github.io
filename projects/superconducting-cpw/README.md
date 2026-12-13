@@ -1,7 +1,7 @@
 # Superconducting CPW design and TiN microwave modelling
 
 **Ongoing research-adjacent modelling · IIT Bombay**  
-[← Research index](../../README.md) · [Portfolio](https://portfolio-jayesh.github.io/#projects)
+[← Research index](../../README.md) · [Portfolio](https://aboutjayesh.github.io/#projects)
 
 ## Question
 

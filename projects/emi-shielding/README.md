@@ -2,7 +2,7 @@
 
 **BSc Honours research project · Lovely Professional University · 2022–2023**
 
-[← Research index](../../README.md) · [Research CV](https://github.com/portfolio-jayesh/portfolio-jayesh.github.io/blob/main/assets/Jayesh_Jadhav_Resume.pdf)
+[← Research index](../../README.md) · [Research CV](https://github.com/aboutjayesh/aboutjayesh.github.io/blob/main/assets/Jayesh_Jadhav_Resume.pdf)
 
 ## Aim
 
