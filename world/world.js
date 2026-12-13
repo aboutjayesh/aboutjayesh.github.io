@@ -41,11 +41,13 @@ const chapters = Array.from(story.querySelectorAll('article'), article => ({
 const state = {
   entered: false,
   mode: 'manual',
+  autopilot: false,
   riding: false,
   narrating: false,
   current: 0,
   distance: 0,
   destination: null,
+  pausedDestination: null,
   steer: 0,
   quality: 'light',
   angle: 0,
@@ -57,6 +59,8 @@ const state = {
 const held = new Set();
 const limit = (value, min, max) => Math.min(max, Math.max(min, value));
 const pad = value => String(value).padStart(2, '0');
+const openDialog = () => document.querySelector('.jayesh-world dialog[open]');
+let chapterTimer;
 chapterProgress.querySelector('small').textContent = `/ ${pad(chapters.length)}`;
 
 storyDialog.append(story);
@@ -93,22 +97,38 @@ function updateControls() {
   touchControls.hidden = !state.entered || state.mode !== 'manual';
   dialogue.hidden = !state.narrating;
   chapterButton.hidden = !state.entered || state.narrating;
-  const traveling = state.destination !== null;
-  autoButton.textContent = traveling ? 'Pause' : 'Autopilot';
-  autoButton.setAttribute('aria-pressed', String(traveling));
+  const playing = state.autopilot || state.destination !== null;
+  autoButton.textContent = playing ? 'Pause' : 'Autopilot';
+  autoButton.setAttribute('aria-pressed', String(playing));
   document.getElementById('world-help').textContent = state.entered && state.mode === 'manual' ? 'WASD or arrow keys to explore' : '';
   previousButton.disabled = state.current === 0;
   nextButton.disabled = state.current === chapters.length - 1;
   continueButton.textContent = state.current === chapters.length - 1 ? 'Read the full story' : 'Next chapter';
 }
 
+function scheduleNextChapter() {
+  clearTimeout(chapterTimer);
+  if (!state.autopilot || state.destination !== null || document.hidden || openDialog()) return;
+
+  const { heading, body } = chapters[state.current];
+  const words = `${heading} ${body}`.trim().split(/\s+/).length;
+  const readingTime = Math.max(6000, words * 300 + 1000);
+  chapterTimer = setTimeout(() => {
+    if (!document.hidden && !openDialog()) {
+      travel(state.current + 1, true, dialogue.contains(document.activeElement));
+    }
+  }, readingTime);
+}
+
 function arrive(index, moveFocus = false) {
   held.clear();
   state.destination = null;
+  state.pausedDestination = null;
   state.riding = false;
   state.current = index;
   state.distance = index;
   state.narrating = true;
+  if (index === chapters.length - 1) state.autopilot = false;
   const chapter = chapters[index];
   document.getElementById('world-place').textContent = chapter.place;
   document.getElementById('world-place-detail').textContent = chapter.detail;
@@ -122,29 +142,33 @@ function arrive(index, moveFocus = false) {
   });
   updateControls();
   paint();
-  if (moveFocus) continueButton.focus();
+  if (moveFocus) (state.autopilot ? autoButton : continueButton).focus();
+  scheduleNextChapter();
 }
 
 function begin(mode, index = 0) {
   if (modeDialog.open) modeDialog.close();
   state.entered = true;
   state.mode = mode;
+  state.autopilot = mode === 'auto';
   arrive(index, true);
   resize();
   if (!reducedMotion.matches) stage.animate([{ opacity: .4 }, { opacity: 1 }], { duration: 420 });
 }
 
-function travel(index, automatic) {
+function travel(index, automatic, moveFocus = true) {
   if (index < 0 || index >= chapters.length) return;
+  clearTimeout(chapterTimer);
+  state.pausedDestination = null;
   if (reducedMotion.matches) {
-    arrive(index, true);
+    arrive(index, moveFocus);
     return;
   }
   state.narrating = false;
   state.destination = index;
   state.riding = automatic;
   updateControls();
-  autoButton.focus();
+  if (moveFocus) autoButton.focus();
   schedule();
 }
 
@@ -180,14 +204,23 @@ continueButton.addEventListener('click', () => {
   else travel(state.current + 1, state.mode === 'auto');
 });
 autoButton.addEventListener('click', () => {
-  if (state.destination !== null) {
+  if (state.autopilot || state.destination !== null) {
+    clearTimeout(chapterTimer);
+    state.autopilot = false;
+    state.pausedDestination = state.destination;
     state.destination = null;
     state.riding = false;
     updateControls();
     return;
   }
   state.mode = 'auto';
-  travel(state.current === chapters.length - 1 ? 0 : state.current + 1, true);
+  state.autopilot = true;
+  if (state.pausedDestination !== null) travel(state.pausedDestination, true);
+  else if (state.current === chapters.length - 1) arrive(0, true);
+  else if (state.narrating) {
+    updateControls();
+    scheduleNextChapter();
+  } else travel(state.current + 1, true);
 });
 qualityButton.addEventListener('click', () => {
   state.quality = state.quality === 'light' ? 'high' : 'light';
@@ -198,9 +231,12 @@ qualityButton.addEventListener('click', () => {
 
 function useDirection(direction) {
   if (!state.entered) return;
+  clearTimeout(chapterTimer);
   state.mode = 'manual';
+  state.autopilot = false;
   state.riding = false;
   state.destination = null;
+  state.pausedDestination = null;
   if (direction === 'up' || direction === 'down') {
     const index = state.current + (direction === 'up' ? 1 : -1);
     if (reducedMotion.matches && index >= 0 && index < chapters.length) {
@@ -210,6 +246,7 @@ function useDirection(direction) {
     state.narrating = false;
   } else if (reducedMotion.matches) {
     state.steer = limit(state.steer + (direction === 'left' ? -.3 : .3), -1, 1);
+    updateControls();
     paint();
     return;
   }
@@ -219,7 +256,7 @@ function useDirection(direction) {
 }
 
 document.addEventListener('keydown', event => {
-  const modal = document.querySelector('.jayesh-world dialog[open]');
+  const modal = openDialog();
   if (modal) {
     if (modal === modeDialog && event.code === 'Space' && !event.target.closest('[data-mode]')) {
       event.preventDefault();
@@ -814,7 +851,7 @@ function frame(time) {
   frameId = 0;
   const step = lastFrame ? Math.min((time - lastFrame) / 1000, .05) : 0;
   lastFrame = time;
-  if (document.querySelector('.jayesh-world dialog[open]')) {
+  if (openDialog()) {
     lastFrame = 0;
     return;
   }
@@ -828,7 +865,10 @@ function frame(time) {
   let direction = 0;
   if (state.destination !== null) direction = Math.sign(state.destination - state.distance);
   else if (held.has('up') || held.has('down')) direction = Number(held.has('up')) - Number(held.has('down'));
-  state.distance = limit(state.distance + direction * step * (state.riding ? .37 : .55), 0, chapters.length - 1);
+  const distance = state.distance + direction * step * (state.riding ? .37 : .55);
+  state.distance = state.destination === null
+    ? limit(distance, 0, chapters.length - 1)
+    : limit(distance, Math.min(state.distance, state.destination), Math.max(state.distance, state.destination));
   state.steer = limit(state.steer + (Number(held.has('right')) - Number(held.has('left'))) * step * 1.2, -1, 1);
 
   const moveFocus = state.destination !== null && document.activeElement === autoButton;
@@ -840,11 +880,15 @@ function frame(time) {
   else lastFrame = 0;
 }
 
-[modeDialog, mapDialog, storyDialog].forEach(dialog => dialog.addEventListener('close', schedule));
+[modeDialog, mapDialog, storyDialog].forEach(dialog => dialog.addEventListener('close', () => {
+  schedule();
+  scheduleNextChapter();
+}));
 new ResizeObserver(resize).observe(stage);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) held.clear();
   else schedule();
+  scheduleNextChapter();
 });
 reducedMotion.addEventListener('change', () => {
   if (reducedMotion.matches) {

@@ -10,7 +10,7 @@
   <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
   <link rel="stylesheet" href="../styles.css">
   <link rel="stylesheet" href="world.css">
-  <script src="world.js" defer></script>
+  <script src="world.js?v=autopilot" defer></script>
 </head>
 <body class="world-page">
   <main class="jayesh-world" id="world-main">
@@ -70,7 +70,7 @@
       <form method="dialog"><button class="world-mode-close" type="submit" aria-label="Close journey options">×</button></form>
       <h2 id="world-mode-title">How would you like to explore?</h2>
       <button type="button" class="world-mode" data-mode="manual"><span>Explore by yourself<small>Move through chapters · WASD / arrow keys</small></span><span class="world-arrow" aria-hidden="true"></span></button>
-      <button type="button" class="world-mode" data-mode="auto"><span>Autopilot<small>Sit back · stop at every chapter</small></span><span class="world-arrow" aria-hidden="true"></span></button>
+      <button type="button" class="world-mode" data-mode="auto"><span>Autopilot<small>Advances after each chapter</small></span><span class="world-arrow" aria-hidden="true"></span></button>
       <p class="world-mode-hint">Or press Space to explore by yourself.</p>
     </dialog>
     <dialog class="world-map-panel" id="journey-map" aria-labelledby="journey-map-title">
